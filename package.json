@@ -1,5 +1,5 @@
 {
-  "name": "@gburnett/draft-js",
+  "name": "@axsy-dev/draft-js",
   "description": "A React framework for building text editors.",
   "version": "0.12.1",
   "keywords": [
@@ -18,8 +18,14 @@
   "main": "lib/Draft.js",
   "types": "lib/index.d.ts",
   "style": "dist/Draft.css",
-  "repository": "facebook/draft-js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/axsy-dev/draft-js.git"
+  },
   "license": "MIT",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com/"
+  },
   "scripts": {
     "prepublish": "npm run build",
     "pretest": "node node_modules/fbjs-scripts/node/check-dev-engines.js package.json",

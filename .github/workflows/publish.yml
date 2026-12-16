@@ -1,0 +1,53 @@
+name: Publish
+
+# Publishes @axsy-dev/draft-js to GitHub Packages on every push to axsy-release,
+# skipping when the version in package.json is already published.
+on:
+  push:
+    branches: [axsy-release]
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Node 16: the gulp/webpack 4 build fails on Node 17+ (OpenSSL 3), and npm 10.9+
+      # rejects the legacy devEngines field in package.json.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 16
+          registry-url: https://npm.pkg.github.com/
+          scope: "@axsy-dev"
+          package-manager-cache: false
+
+      # yarn.lock is the consistent lockfile; npm ci fails on an eslint peer conflict.
+      - run: yarn install --frozen-lockfile --ignore-scripts --non-interactive
+
+      # npm 7+ does not run "prepublish" on publish, so build explicitly.
+      - run: yarn build
+
+      - name: Check whether this version is already published
+        id: check
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if npm view "@axsy-dev/draft-js@$V" version >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "@axsy-dev/draft-js@$V is already published; skipping."
+          fi
+
+      - name: Publish
+        if: steps.check.outputs.skip != 'true'
+        run: npm publish --ignore-scripts
